@@ -97,7 +97,7 @@ export default function MonthScreen() {
           <Tiles wide={false}>
             {[
               !sees('income') ? null : <Tile key="in" label={t('Revenus', 'Income')} value={money(s.revenue)} note={t(`${bookings.length} versement${bookings.length > 1 ? 's' : ''}`, `${bookings.length} payout${bookings.length > 1 ? 's' : ''}`)} tint={color.tintIncome} />,
-              !sees('expenses') ? null : <Tile key="out" label={t('Dépenses', 'Expenses')} value={money(s.expenses)} note={s.rent ? t(`dont loyer ${money(s.rent)}`, `incl. rent ${money(s.rent)}`) : undefined} tint={color.tintExpense} />,
+              !sees('expenses') ? null : <Tile key="out" label={t('Dépenses', 'Expenses')} value={money(s.expenses + (property ? s.commission : 0))} note={[s.rent ? t(`dont loyer ${money(s.rent)}`, `incl. rent ${money(s.rent)}`) : null, s.commission && property ? t(`+ commission ${money(s.commission)}`, `+ commission ${money(s.commission)}`) : null].filter(Boolean).join(', ') || undefined} tint={color.tintExpense} />,
               !sees('income') ? null : <Tile
                 key="occ"
                 label={t('Occupation', 'Occupancy')}
@@ -221,7 +221,7 @@ function Summary({ s, property }: { s: Statement; property: Property | null }) {
   return (
     <View>
       <T variant="label" color={color.inkSoft}>
-        {property ? t('Résultat du mois', 'Result of the month') : t('Ce que le mois me rapporte', 'What the month earns me')}
+        {!property ? t('Ce que le mois me rapporte', 'What the month earns me') : managed ? t('Résultat pour le propriétaire', 'Result for the owner') : t('Résultat du mois', 'Result of the month')}
       </T>
       <T variant="hero" tabular color={empty ? color.inkFaint : value < 0 ? color.negative : color.positive} numberOfLines={1} adjustsFontSizeToFit>
         {money(value, { sign: true })}
@@ -231,7 +231,7 @@ function Summary({ s, property }: { s: Statement; property: Property | null }) {
         {s.rentCovered === true ? <Tag tone="positive" label={t('Loyer couvert', 'Rent covered')} /> : null}
         {s.rentCovered === false ? <Tag tone="negative" label={t('Loyer non couvert', 'Rent not covered')} /> : null}
         {owner && property && s.parties.length > 1 ? <Tag label={t(`Pour moi : ${money(s.mine, { sign: true })}`, `For me: ${money(s.mine, { sign: true })}`)} /> : null}
-        {owner && managed && s.commission ? <Tag label={t(`dont ${money(s.commission)} de commission`, `incl. ${money(s.commission)} commission`)} /> : null}
+        {owner && managed && s.commission ? <Tag label={t(`Ma commission, déjà déduite : ${money(s.commission)}`, `My commission, already taken off: ${money(s.commission)}`)} /> : null}
         {s.setup ? <Tag label={t(`Hors mise en place : ${money(s.setup)}`, `Set-up costs aside: ${money(s.setup)}`)} /> : null}
       </View>
       {false && property && (s.rent > 0 || s.expenses > 0) ? (

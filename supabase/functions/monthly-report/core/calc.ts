@@ -56,6 +56,7 @@ export interface Statement {
   revenue: number;
   /** Property expenses that count (not private, not excluded). */
   expenses: number;
+  /** revenue − commission − expenses: what the property itself earns. */
   net: number;
   rent: number;
   /** null when the period has no rent. */
@@ -106,7 +107,8 @@ const add = (rec: Record<string, number>, key: string, v: number) => {
 };
 
 function finish(s: Statement): Statement {
-  s.net = s.revenue - s.expenses;
+  // My management commission is a charge for the property, like any expense.
+  s.net = s.revenue - s.commission - s.expenses;
   s.rentCovered = s.rent > 0 ? s.revenue >= s.rent : null;
   s.avgPerNight = s.nights > 0 ? s.revenue / s.nights : null;
   s.breakEvenPerNight = s.nights > 0 ? s.expenses / s.nights : null;
