@@ -96,8 +96,8 @@ export default function MonthScreen() {
         <View style={{ gap: space.md }}>
           <Tiles wide={false}>
             {[
-              !sees('income') ? null : <Tile key="in" label={t('Revenus', 'Income')} value={money(s.revenue)} note={t(`${bookings.length} versement${bookings.length > 1 ? 's' : ''}`, `${bookings.length} payout${bookings.length > 1 ? 's' : ''}`)} tint={color.tintIncome} />,
-              !sees('expenses') ? null : <Tile key="out" label={t('Dépenses', 'Expenses')} value={money(s.expenses + (property ? s.commission : 0))} note={[s.rent ? t(`dont loyer ${money(s.rent)}`, `incl. rent ${money(s.rent)}`) : null, s.commission && property ? t(`+ commission ${money(s.commission)}`, `+ commission ${money(s.commission)}`) : null].filter(Boolean).join(', ') || undefined} tint={color.tintExpense} />,
+              !sees('income') ? null : <Tile key="in" onPress={() => router.push({ pathname: '/entries', params: { show: 'income' } })} label={t('Revenus', 'Income')} value={money(s.revenue)} note={t(`${bookings.length} versement${bookings.length > 1 ? 's' : ''}`, `${bookings.length} payout${bookings.length > 1 ? 's' : ''}`)} tint={color.tintIncome} />,
+              !sees('expenses') ? null : <Tile key="out" onPress={() => router.push({ pathname: '/entries', params: { show: 'expenses' } })} label={t('Dépenses', 'Expenses')} value={money(s.expenses + (property ? s.commission : 0))} note={[s.rent ? t(`dont loyer ${money(s.rent)}`, `incl. rent ${money(s.rent)}`) : null, s.commission && property ? t(`+ commission ${money(s.commission)}`, `+ commission ${money(s.commission)}`) : null].filter(Boolean).join(', ') || undefined} tint={color.tintExpense} />,
               !sees('income') ? null : <Tile
                 key="occ"
                 label={t('Occupation', 'Occupancy')}

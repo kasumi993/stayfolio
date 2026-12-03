@@ -150,9 +150,14 @@ export function Breakdown({ items, format }: { items: { label: string; value: nu
 }
 
 /** One key figure on a soft tint, optionally with a small drawing on the right. */
-export function Tile({ label, value, note, tint, aside }: { label: string; value: string; note?: string; tint: string; aside?: ReactNode }) {
+export function Tile({ label, value, note, tint, aside, onPress }: { label: string; value: string; note?: string; tint: string; aside?: ReactNode; onPress?: () => void }) {
   return (
-    <View style={{ flex: 1, minWidth: 0, ...fill(tint), borderRadius: radius.lg, padding: 14, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+    <Pressable
+      disabled={!onPress}
+      onPress={onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={onPress ? `${label}, ${value}` : undefined}
+      style={({ pressed }) => ({ flex: 1, minWidth: 0, ...fill(tint), borderRadius: radius.lg, padding: 14, flexDirection: 'row', alignItems: 'center', gap: space.sm, opacity: pressed ? 0.75 : 1 })}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <T variant="label" color={color.inkSoft} numberOfLines={1}>
           {label}
@@ -167,7 +172,7 @@ export function Tile({ label, value, note, tint, aside }: { label: string; value
         ) : null}
       </View>
       {aside}
-    </View>
+    </Pressable>
   );
 }
 

@@ -2,7 +2,7 @@
  * Entries: every income and expense of the month, newest day first, with the
  * buttons to add one. A filter shows only income or only expenses.
  */
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
@@ -33,7 +33,14 @@ export default function EntriesScreen() {
   const id = property?.id ?? null;
   const { canEdit, sees } = useAccess();
   const both = sees('income') && sees('expenses');
+  const asked = useLocalSearchParams<{ show?: string }>().show;
   const [picked, setShow] = useState<'all' | 'income' | 'expenses'>('all');
+  // Opened from a tile on the home page: show what makes that total.
+  const [seen, setSeen] = useState<string | undefined>(undefined);
+  if (asked !== seen) {
+    setSeen(asked);
+    if (asked === 'income' || asked === 'expenses') setShow(asked);
+  }
   // A member who sees only one kind gets only that kind.
   const show = both ? picked : sees('income') ? 'income' : 'expenses';
   const [query, setQuery] = useState('');
