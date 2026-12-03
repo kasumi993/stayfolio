@@ -156,7 +156,7 @@ function ExpenseForm({ id, scan }: { id?: string; scan: boolean }) {
       if (file) await addDoc(file, { expense_id: row.id, property_id: propertyId });
       for (const d of data.docs.filter((x) => toLink.includes(x.id))) await save('docs', { ...d, expense_id: row.id, property_id: propertyId ?? d.property_id });
       useStore.getState().setMonth(row.month);
-      afterSave(!existing);
+      router.back();
     } catch {
       setBusy(false);
     }
@@ -355,7 +355,7 @@ function BookingForm({ id }: { id?: string }) {
     try {
       await save('bookings', row);
       useStore.getState().setMonth(monthOf(property?.revenue_basis === 'received' && receivedOn ? receivedOn : checkIn));
-      afterSave(!existing);
+      router.back();
     } catch {
       setBusy(false);
     }
@@ -509,10 +509,4 @@ function Detail({ label, value }: { label: string; value: string }) {
       <T variant="bodyMedium">{value}</T>
     </View>
   );
-}
-
-/** A new entry lands on Saisies, in its month, so it can be seen at once. */
-function afterSave(created: boolean) {
-  router.back();
-  if (created) router.navigate('/entries');
 }
