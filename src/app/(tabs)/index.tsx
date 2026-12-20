@@ -13,6 +13,7 @@ import type { Property } from '@/core/types';
 import { useData, useStore } from '@/data/store';
 import { BookingRow, ExpenseRow } from '@/features/EntryRows';
 import { useAccess, useMoney, useSelection } from '@/features/hooks';
+import { CommissionActions, CommissionLines, CommissionSummary } from '@/features/CommissionView';
 import { PageHeader } from '@/features/PageHeader';
 import { type Translate, categoryLabel, dayLabel, monthLabel, monthShort, shareLabel, useLocale, useT } from '@/i18n';
 import { Bars, Breakdown, Legend, Progress, Ring, Tile, Tiles } from '@/ui/charts';
@@ -67,6 +68,24 @@ export default function MonthScreen() {
     // Last recorded first; entries recorded together (an import) by their own date.
     .sort((a, b) => b.at.slice(0, 16).localeCompare(a.at.slice(0, 16)) || b.day.localeCompare(a.day))
     .slice(0, 6);
+
+  // A property "à la commission" has its own, simpler page.
+  if (property?.kind === 'commission' && owner) {
+    return (
+      <Screen>
+        <PageHeader title={monthLabel(month, locale)} stepper={{ onPrev: () => setMonth(addMonths(month, -1)), onNext: () => setMonth(addMonths(month, 1)), onReset: () => setMonth(currentMonth()) }} />
+        <Cols ratio={[2, 3]} gap={space.xl}>
+          <CommissionSummary property={property} month={month} />
+          <View style={{ marginTop: wide ? 0 : space.xl }}>
+            <CommissionActions property={property} />
+          </View>
+        </Cols>
+        <View style={{ marginTop: space.xl }}>
+          <CommissionLines property={property} limit={6} />
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen>

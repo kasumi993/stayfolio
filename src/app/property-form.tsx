@@ -20,7 +20,7 @@ import { FormScreen } from '@/ui/layout';
 import { T } from '@/ui/Text';
 import { color, pigmentDot, pigmentKeys, space } from '@/ui/theme';
 
-const KINDS: PropertyKind[] = ['owned', 'partnership', 'managed'];
+const KINDS: PropertyKind[] = ['owned', 'partnership', 'managed', 'commission'];
 
 export default function PropertyForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -42,6 +42,11 @@ export default function PropertyForm() {
   const [other, setOther] = useState('');
   const [mine, setMine] = useState('60');
   const [commission, setCommission] = useState('13');
+  const [brought, setBrought] = useState(String(Math.round((existing?.rate_brought ?? 0.1) * 1000) / 10));
+  const [managedRate, setManagedRate] = useState(String(Math.round((existing?.rate_managed ?? 0.05) * 1000) / 10));
+  const pct = (v: string, d: number) => Math.min(Math.max((evalAmount(v) ?? d * 100) / 100, 0), 1);
+  // A property run for an owner can switch between full management and commission.
+  const switchable = existing && (existing.kind === 'managed' || existing.kind === 'commission');
   const [busy, setBusy] = useState(false);
 
   const needsOther = !existing && kind !== 'owned';
@@ -56,7 +61,10 @@ export default function PropertyForm() {
       kind,
       color: tint,
       revenue_basis: basis,
-      payout_party_id: payout,
+      // On commission, the owner collects the payouts unless told otherwise.
+      payout_party_id: kind === 'commission' && payout === null && existing?.kind !== 'commission' ? (parties.find((p) => !p.is_me)?.id ?? null) : payout,
+      rate_brought: pct(brought, 0.1),
+      rate_managed: pct(managedRate, 0.05),
       deposit: Math.max(0, evalAmount(deposit) ?? 0),
       notes: notes.trim(),
       archived: existing?.archived ?? false,
@@ -67,6 +75,7 @@ export default function PropertyForm() {
       if (!existing) {
         const me: Party = { id: newId(), property_id: property.id, name: data.profile.name || t('Moi', 'Me'), is_me: true };
         const partner: Party | null = kind === 'owned' ? null : { id: newId(), property_id: property.id, name: other.trim(), is_me: false };
+        if (kind === 'commission' && partner) await save('properties', { ...property, payout_party_id: partner.id });
         const share = Math.min(Math.max((evalAmount(mine) ?? 50) / 100, 0), 1);
         const rule: Rule = {
           id: newId(),
@@ -131,13 +140,21 @@ export default function PropertyForm() {
               <Field label={t('Ma part du résultat (%)', 'My share of the result (%)')} value={mine} onChangeText={setMine} keyboardType="numbers-and-punctuation" />
             </>
           ) : null}
+          {kind === 'commission' ? (
+            <>
+              <Field label={t('Nom du propriétaire', 'Owner’s name')} value={other} onChangeText={setOther} />
+              <Field label={t('Client que j’apporte (%)', 'Guest I bring (%)')} value={brought} onChangeText={setBrought} keyboardType="numbers-and-punctuation" />
+              <Field label={t('Séjour que je gère (%)', 'Stay I manage (%)')} value={managedRate} onChangeText={setManagedRate} keyboardType="numbers-and-punctuation" />
+            </>
+          ) : null}
           {kind === 'managed' ? (
             <>
               <Field label={t('Nom du propriétaire', 'Owner’s name')} value={other} onChangeText={setOther} />
               <Field label={t('Ma commission sur chaque réservation (%)', 'My commission on each booking (%)')} value={commission} onChangeText={setCommission} keyboardType="numbers-and-punctuation" />
             </>
           ) : null}
-          {kind !== 'owned' ? (
+          <T variant="small" color={color.inkSoft}>{kindHint(kind, t)}</T>
+          {kind === 'partnership' || kind === 'managed' ? (
             <T variant="small" color={color.inkSoft}>
               {t('Ce sont des valeurs de départ. Les parts de revenus et de dépenses se règlent ensuite séparément, et peuvent changer d’un mois à l’autre.', 'These are starting values. Income and expense shares can then be set separately, and can change from one month to the next.')}
             </T>
@@ -145,6 +162,19 @@ export default function PropertyForm() {
         </>
       ) : (
         <>
+          {switchable ? (
+            <View style={{ gap: space.xs }}>
+              <Label>{t('Fonctionnement', 'Arrangement')}</Label>
+              <Choice value={kind} onChange={setKind} options={(['managed', 'commission'] as PropertyKind[]).map((k) => ({ value: k, label: kindLabel(k, locale) }))} />
+              <T variant="small" color={color.inkSoft}>{kindHint(kind, t)}</T>
+            </View>
+          ) : null}
+          {kind === 'commission' ? (
+            <>
+              <Field label={t('Client que j’apporte (%)', 'Guest I bring (%)')} value={brought} onChangeText={setBrought} keyboardType="numbers-and-punctuation" />
+              <Field label={t('Séjour que je gère (%)', 'Stay I manage (%)')} value={managedRate} onChangeText={setManagedRate} keyboardType="numbers-and-punctuation" />
+            </>
+          ) : null}
           <View>
             <Label>{t('Un revenu compte dans le mois…', 'Income counts in the month…')}</Label>
             <Choice
@@ -180,4 +210,14 @@ export default function PropertyForm() {
       )}
     </FormScreen>
   );
+}
+
+/** One line under the arrangement, saying what it means in practice. */
+function kindHint(kind: PropertyKind, t: (fr: string, en: string) => string): string {
+  return {
+    owned: t('Il est à moi : je tiens tous ses comptes.', 'It is mine: I keep all its accounts.'),
+    partnership: t('Je l’exploite avec un·e associé·e : apports, résultat et bénéfice à partager.', 'I run it with a partner: contributions, result and profit to share.'),
+    managed: t('Je tiens toute la comptabilité du propriétaire, et il peut la consulter.', 'I keep all the owner’s accounts, and they can see them.'),
+    commission: t('Le propriétaire gère son bien. Je note seulement les séjours où j’interviens, mes avances et ses paiements : je vois ce que je gagne et ce qu’il me doit. Il ne voit rien.', 'The owner runs the place. I record only the stays I take part in, my advances and their payments: I see what I earn and what they owe me. They see nothing.'),
+  }[kind];
 }

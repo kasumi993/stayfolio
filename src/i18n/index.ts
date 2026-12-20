@@ -99,8 +99,9 @@ export const categoryLabel = (key: string, locale: Locale): string =>
 export const kindLabel = (kind: string, locale: Locale): string =>
   (
     ({
-      owned: ['À moi seule', 'Mine alone'],
+      owned: ['Mon logement', 'My place'],
       partnership: ['En association', 'Partnership'],
-      managed: ['Géré pour un propriétaire', 'Managed for an owner'],
+      managed: ['Gestion complète', 'Full management'],
+      commission: ['À la commission', 'On commission'],
     }) as Record<string, [string, string]>
   )[kind]?.[locale === 'fr' ? 0 : 1] ?? kind;

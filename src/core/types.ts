@@ -9,7 +9,14 @@ export type Month = string;
 /** Calendar day, `YYYY-MM-DD`. */
 export type ISODate = string;
 
-export type PropertyKind = 'owned' | 'partnership' | 'managed';
+/**
+ * `commission`: the owner runs the place; I take a percentage on the bookings
+ * I take part in. Only what I earn and what the owner owes me is tracked.
+ */
+export type PropertyKind = 'owned' | 'partnership' | 'managed' | 'commission';
+
+/** What I did for a booking on a `commission` property. */
+export type BookingRole = 'brought' | 'managed' | 'both';
 
 export interface Property {
   id: ID;
@@ -31,6 +38,10 @@ export interface Property {
   deposit: number;
   /** Free notes about the property (terms agreed, who to call…). Never shared. */
   notes: string;
+  /** `commission` property: my rate for bringing a guest. 0..1 */
+  rate_brought: number;
+  /** `commission` property: my rate for managing a stay. 0..1 */
+  rate_managed: number;
   archived: boolean;
   created_at: string;
 }
@@ -82,6 +93,8 @@ export interface Booking {
   commission_rate: number | null;
   /** Party who received the money. null = me. */
   received_by: ID | null;
+  /** `commission` property: what I did for this stay. Sets `commission_rate`. */
+  role: BookingRole | null;
   notes: string;
   created_at: string;
 }

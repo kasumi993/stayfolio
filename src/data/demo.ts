@@ -28,8 +28,8 @@ export function sampleData(): Data {
   const villa = { id: newId(), me: newId(), other: newId() };
 
   d.properties.push(
-    { id: studio.id, name: 'Studio Mermoz', location: 'Dakar', kind: 'partnership', color: 'indigo', revenue_basis: 'checkin', payout_party_id: null, deposit: 400000, notes: 'Caution de 400 000 F (200 000 F chacune), en plus des apports. Bail de 2 ans.', archived: false, created_at: created },
-    { id: villa.id, name: 'Villa Ngor', location: 'Dakar', kind: 'managed', color: 'lagoon', revenue_basis: 'checkin', payout_party_id: null, deposit: 0, notes: '', archived: false, created_at: created },
+    { id: studio.id, name: 'Studio Mermoz', location: 'Dakar', kind: 'partnership', color: 'indigo', revenue_basis: 'checkin', payout_party_id: null, deposit: 400000, rate_brought: 0.1, rate_managed: 0.05, notes: 'Caution de 400 000 F (200 000 F chacune), en plus des apports. Bail de 2 ans.', archived: false, created_at: created },
+    { id: villa.id, name: 'Villa Ngor', location: 'Dakar', kind: 'managed', color: 'lagoon', revenue_basis: 'checkin', payout_party_id: null, deposit: 0, rate_brought: 0.1, rate_managed: 0.05, notes: '', archived: false, created_at: created },
   );
   d.parties.push(
     { id: studio.me, property_id: studio.id, name: 'Khady', is_me: true },
@@ -50,7 +50,7 @@ export function sampleData(): Data {
       id: newId(), property_id, platform, guest: '', check_in, check_out: addDays(check_in, nights),
       received_on: addDays(check_in, 1), currency: eur ? 'EUR' : 'XOF',
       amount: eur ? Math.round((xof / 655.957) * 100) / 100 : xof, fx_rate: eur ? 655.957 : 1,
-      commission_rate: null, received_by: null, notes: '', created_at: created,
+      commission_rate: null, received_by: null, role: null, notes: '', created_at: created,
     };
   };
   const expense = (property_id: string | null, date: string, category: string, vendor: string, description: string, amount: number, extra: Partial<Expense> = {}): Expense => ({

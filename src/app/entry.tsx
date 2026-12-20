@@ -8,10 +8,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ruleFor } from '@/core/calc';
+import { roleRate } from '@/core/commission';
 import { diffDays, monthOf, today } from '@/core/dates';
 import { newId, now } from '@/core/id';
 import { evalAmount, formatNumber, formatPercent } from '@/core/money';
-import { type Booking, CATEGORIES, type Doc, type Expense, PLATFORMS } from '@/core/types';
+import { type Booking, type BookingRole, CATEGORIES, type Doc, type Expense, PLATFORMS } from '@/core/types';
 import { AiUnavailable } from '@/data/backend';
 import { useData, useStore } from '@/data/store';
 import { useAccess, useMoney, usePartiesOf, usePropertyChoice } from '@/features/hooks';
@@ -319,6 +320,7 @@ function BookingForm({ id }: { id?: string }) {
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const [commission, setCommission] = useState(existing?.commission_rate != null ? String(existing.commission_rate * 100) : '');
   const [receivedBy, setReceivedBy] = useState(existing?.received_by ?? null);
+  const [role, setRole] = useState<BookingRole | null>(existing?.role ?? null);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const place = usePropertyChoice(existing ? existing.property_id : undefined, false);
@@ -332,9 +334,15 @@ function BookingForm({ id }: { id?: string }) {
   const nights = checkOut ? diffDays(checkIn, checkOut) : 0;
   const customCommission = commission.trim() === '' ? null : evalAmount(commission);
   const platforms = [...new Set([...PLATFORMS, ...data.bookings.map((b) => b.platform)])];
+  const onCommission = property?.kind === 'commission';
+  const owners = parties.filter((p) => !p.is_me);
+  // On a property "à la commission", the owner collects unless said otherwise.
+  const holder = receivedBy ?? (onCommission && !existing ? (property?.payout_party_id ?? null) : receivedBy);
+  const roleRateNow = onCommission && role && property ? roleRate(property, role) : null;
 
   async function submit() {
     if (value === null || !propertyId) return;
+    if (onCommission && !role && !existing) return;
     setBusy(true);
     const row: Booking = {
       id: existing?.id ?? newId(),
@@ -347,8 +355,9 @@ function BookingForm({ id }: { id?: string }) {
       currency,
       amount: value,
       fx_rate: rate,
-      commission_rate: customCommission === null ? null : Math.min(Math.max(customCommission / 100, 0), 1),
-      received_by: receivedBy,
+      commission_rate: roleRateNow !== null ? roleRateNow : customCommission === null ? null : Math.min(Math.max(customCommission / 100, 0), 1),
+      received_by: onCommission ? holder : receivedBy,
+      role: onCommission ? role : (existing?.role ?? null),
       notes: notes.trim(),
       created_at: existing?.created_at ?? now(),
     };
@@ -364,9 +373,31 @@ function BookingForm({ id }: { id?: string }) {
   return (
     <FormScreen
       title={existing ? t('Revenu', 'Income') : t('Nouveau revenu', 'New income')}
-      footer={<Button label={t('Enregistrer', 'Save')} onPress={submit} busy={busy} disabled={value === null || value === 0 || !propertyId} />}>
+      footer={<Button label={t('Enregistrer', 'Save')} onPress={submit} busy={busy} disabled={value === null || value === 0 || !propertyId || (onCommission && !role && !existing)} />}>
       <PropertyField choice={place} editing={!!existing} />
-      <AmountField label={t('Montant net reçu', 'Net payout')} value={amount} onChangeText={setAmount} currency={currency} autoFocus={!existing} />
+      {onCommission && property ? (
+        <View style={{ gap: space.md }}>
+          <View>
+            <Label>{t('Mon rôle', 'My part')}</Label>
+            <Choice
+              value={role}
+              onChange={setRole}
+              options={[
+                { value: 'brought' as BookingRole | null, label: t(`Client apporté (${formatPercent(property.rate_brought)})`, `Guest brought (${formatPercent(property.rate_brought)})`) },
+                { value: 'managed' as BookingRole | null, label: t(`Séjour géré (${formatPercent(property.rate_managed)})`, `Stay managed (${formatPercent(property.rate_managed)})`) },
+                { value: 'both' as BookingRole | null, label: t(`Les deux (${formatPercent(property.rate_brought + property.rate_managed)})`, `Both (${formatPercent(property.rate_brought + property.rate_managed)})`) },
+              ]}
+            />
+          </View>
+          {owners.length ? (
+            <View>
+              <Label>{t('Qui a reçu l’argent ?', 'Who received the money?')}</Label>
+              <Choice value={holder} onChange={setReceivedBy} options={[{ value: null as string | null, label: t('Moi', 'Me') }, ...owners.map((p) => ({ value: p.id as string | null, label: p.name }))]} />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+      <AmountField label={onCommission ? t('Montant de la réservation', 'Booking amount') : t('Montant net reçu', 'Net payout')} value={amount} onChangeText={setAmount} currency={currency} autoFocus={!existing} />
       <Choice value={currency} onChange={setCurrency} options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
       {foreign ? <Field label={t(`Taux : 1 ${currency} en ${profile.currency}`, `Rate: 1 ${currency} in ${profile.currency}`)} value={custom ?? String(fallback)} onChangeText={setCustom} keyboardType="numbers-and-punctuation" /> : null}
 
@@ -395,7 +426,12 @@ function BookingForm({ id }: { id?: string }) {
       <Field label={t('Voyageur', 'Guest')} value={guest} onChangeText={setGuest} />
       <Field label={t('Notes', 'Notes')} value={notes} onChangeText={setNotes} multiline />
 
-      {owner || parties.length > 1 ? <TextLink label={more ? t('Masquer les options', 'Hide options') : owner ? t('Commission et encaissement', 'Commission and collection') : t('Encaissement', 'Collection')} onPress={() => setMore(!more)} /> : null}
+      {onCommission && roleRateNow !== null && value ? (
+        <T variant="small" color={color.inkSoft}>
+          {t(`Ma commission : ${formatNumber(value * rate * roleRateNow)}`, `My commission: ${formatNumber(value * rate * roleRateNow)}`)}
+        </T>
+      ) : null}
+      {!onCommission && (owner || parties.length > 1) ? <TextLink label={more ? t('Masquer les options', 'Hide options') : owner ? t('Commission et encaissement', 'Commission and collection') : t('Encaissement', 'Collection')} onPress={() => setMore(!more)} /> : null}
       {more ? (
         <>
           {owner ? <Field

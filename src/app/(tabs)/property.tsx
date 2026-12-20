@@ -17,6 +17,7 @@ import { shareUrl } from '@/features/links';
 import { PageHeader } from '@/features/PageHeader';
 import { categoryLabel, dayLabel, de, durationLabel, kindLabel, monthLabel, shareLabel, useLocale, useT } from '@/i18n';
 import { Button, Choice, Empty, Row, SectionTitle, TextLink } from '@/ui/controls';
+import { CommissionActions, CommissionLines, CommissionSummary } from '@/features/CommissionView';
 import { MembersSection } from '@/features/Members';
 import { Block, Card, Screen } from '@/ui/layout';
 import { T } from '@/ui/Text';
@@ -96,7 +97,15 @@ export default function PropertyScreen() {
         }
       />
 
-      {owner ? (
+      {property.kind === 'commission' && owner ? (
+        <View style={{ gap: space.xl, maxWidth: 720 }}>
+          <CommissionSummary property={property} month={currentMonth()} />
+          <CommissionActions property={property} />
+          <CommissionLines property={property} />
+        </View>
+      ) : null}
+
+      {property.kind === 'commission' && owner ? null : owner ? (
         <View style={{ marginBottom: space.md }}>
           <Choice
             value={tab}
@@ -111,7 +120,7 @@ export default function PropertyScreen() {
         </View>
       ) : null}
 
-      <View style={{ maxWidth: 720 }}>
+      {property.kind === 'commission' && owner ? null : <View style={{ maxWidth: 720 }}>
         {tab !== 'cash' && owner ? null : <View>
           {others.length ? (
             <>
@@ -236,7 +245,7 @@ export default function PropertyScreen() {
           ) : null}
         </View>
         )}
-      </View>
+      </View>}
     </Screen>
   );
 }

@@ -133,6 +133,8 @@ export function planImport(bytes: Uint8Array, fileName = ''): ImportPlan {
     revenue_basis: 'checkin',
     payout_party_id: null,
     deposit: 0,
+    rate_brought: 0.1,
+    rate_managed: 0.05,
     notes: '',
     archived: false,
     created_at: created,
@@ -172,6 +174,7 @@ export function planImport(bytes: Uint8Array, fileName = ''): ImportPlan {
       fx_rate: fxOf(currency, amount, num(row[rc('net_payout_xof')])),
       commission_rate: null,
       received_by: null,
+      role: null,
       notes: str(row[rc('notes')]),
       created_at: created,
     });
