@@ -71,6 +71,14 @@ export default function PropertyForm() {
       created_at: existing?.created_at ?? now(),
     };
     try {
+      // Changing who collects by default must not change who collected before:
+      // past bookings that followed the old default keep their holder.
+      if (existing && existing.payout_party_id !== property.payout_party_id) {
+        const holder = existing.payout_party_id ?? parties.find((p) => p.is_me)?.id ?? null;
+        for (const b of data.bookings.filter((x) => x.property_id === existing.id && x.received_by === null)) {
+          await save('bookings', { ...b, received_by: holder });
+        }
+      }
       await save('properties', property);
       if (!existing) {
         const me: Party = { id: newId(), property_id: property.id, name: data.profile.name || t('Moi', 'Me'), is_me: true };

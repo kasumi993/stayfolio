@@ -11,10 +11,10 @@ import type { Property } from '@/core/types';
 import { useData } from '@/data/store';
 import { useMoney } from '@/features/hooks';
 import { dayLabel, useLocale, useT } from '@/i18n';
-import { Button, Row, SectionTitle, Tag } from '@/ui/controls';
+import { Button, Row, SectionTitle } from '@/ui/controls';
 import { Block } from '@/ui/layout';
 import { T } from '@/ui/Text';
-import { color, space } from '@/ui/theme';
+import { color, radius, space } from '@/ui/theme';
 
 /** The big number: who owes whom, and what I earned this month and overall. */
 export function CommissionSummary({ property, month }: { property: Property; month: string }) {
@@ -27,17 +27,24 @@ export function CommissionSummary({ property, month }: { property: Property; mon
   const owed = Math.round(all.owed);
 
   return (
-    <View>
-      <T variant="label" color={color.inkSoft}>
-        {owed > 0 ? t(`${ownerName} te doit`, `${ownerName} owes you`) : owed < 0 ? t(`Tu dois à ${ownerName}`, `You owe ${ownerName}`) : t('Vous êtes quittes', 'You are square')}
-      </T>
-      <T variant="hero" tabular color={owed > 0 ? color.positive : owed < 0 ? color.negative : color.inkFaint} numberOfLines={1} adjustsFontSizeToFit>
-        {money(Math.abs(owed))}
-      </T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm }}>
-        <Tag tone={now.earned ? 'positive' : 'neutral'} label={t(`Gagné ce mois : ${money(now.earned)}`, `Earned this month: ${money(now.earned)}`)} />
-        <Tag label={t(`Depuis le début : ${money(all.earned)}`, `Since the start: ${money(all.earned)}`)} />
+    <View style={{ gap: space.lg }}>
+      <View>
+        <T variant="label" color={color.inkSoft}>{t('Gagné ce mois-ci', 'Earned this month')}</T>
+        <T variant="hero" tabular color={now.earned ? color.positive : color.inkFaint} numberOfLines={1} adjustsFontSizeToFit>
+          {money(now.earned)}
+        </T>
+        <T variant="small" color={color.inkSoft}>{t(`Depuis le début : ${money(all.earned)}`, `Since the start: ${money(all.earned)}`)}</T>
       </View>
+      {owed === 0 ? (
+        <T color={color.inkSoft}>{t(`${ownerName} et toi êtes quittes.`, `${ownerName} and you are square.`)}</T>
+      ) : (
+        <View style={{ backgroundColor: owed > 0 ? color.noticeSoft : color.negativeSoft, borderRadius: radius.lg, padding: space.md }}>
+          <T variant="label" color={owed > 0 ? color.notice : color.negative}>
+            {owed > 0 ? t(`${ownerName} te doit`, `${ownerName} owes you`) : t(`Tu dois à ${ownerName}`, `You owe ${ownerName}`)}
+          </T>
+          <T variant="title" tabular color={owed > 0 ? color.notice : color.negative}>{money(Math.abs(owed))}</T>
+        </View>
+      )}
     </View>
   );
 }
@@ -103,7 +110,7 @@ export function CommissionLines({ property, limit }: { property: Property; limit
     <View>
       <SectionTitle>{t('Ce qui fait le solde', 'What makes the balance')}</SectionTitle>
       <T variant="small" color={color.inkSoft} style={{ marginBottom: space.sm }}>
-        {t(`En vert, ce que ${ownerName} te doit en plus ; en rouge, ce qui le réduit.`, `In green, what ${ownerName} owes you on top; in red, what reduces it.`)}
+        {t(`En orange, ce que ${ownerName} te doit en plus ; en rouge, ce qui le réduit.`, `In orange, what ${ownerName} owes you on top; in red, what reduces it.`)}
       </T>
       <Block>
         {lines.map((l, i) => {
@@ -114,7 +121,7 @@ export function CommissionLines({ property, limit }: { property: Property; limit
               title={d.title}
               subtitle={d.subtitle}
               value={money(l.effect, { sign: true })}
-              valueColor={l.effect >= 0 ? color.positive : color.negative}
+              valueColor={l.effect >= 0 ? color.notice : color.negative}
               onPress={d.open}
               last={i === lines.length - 1}
             />

@@ -39,6 +39,8 @@ interface Theme {
     positiveSoft: string;
     negative: string;
     negativeSoft: string;
+    /** Money owed to me: orange, between gain (green) and debt (red). */
+    notice: string;
     noticeSoft: string;
     white: string;
     whiteSoft: string;
@@ -87,6 +89,7 @@ const themes = {
       positiveSoft: '#E2EEE8',
       negative: '#A14857',
       negativeSoft: '#F5E4E6',
+      notice: '#A85A1A',
       noticeSoft: '#F4ECD8',
       white: '#FFFFFF',
       whiteSoft: 'rgba(255,255,255,0.82)',
@@ -132,6 +135,7 @@ const themes = {
       positiveSoft: '#000000',
       negative: '#F5F5F5',
       negativeSoft: '#000000',
+      notice: '#F5F5F5',
       noticeSoft: '#000000',
       white: '#FFFFFF',
       whiteSoft: 'rgba(255,255,255,0.16)',
@@ -177,6 +181,7 @@ const themes = {
       positiveSoft: '#1E2E28',
       negative: '#E59BA7',
       negativeSoft: '#352329',
+      notice: '#E8B27A',
       noticeSoft: '#332D1F',
       white: '#FFFFFF',
       whiteSoft: 'rgba(255,255,255,0.14)',
